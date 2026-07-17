@@ -3,6 +3,7 @@ import cors from 'cors';
 import * as dotenv from 'dotenv';
 import rateLimit from 'express-rate-limit';
 import { PrismaClient } from '@prisma/client';
+import { MongoMemoryReplSet } from 'mongodb-memory-server';
 
 import { authMiddleware } from './middlewares/auth.middleware';
 
@@ -21,8 +22,26 @@ import vtrRoutes from './routes/vtr.routes';
 
 dotenv.config();
 
-const app = express();
-const prisma = new PrismaClient();
+async function bootstrap() {
+  console.log("Iniciando banco de dados em memória para demonstração (Portfolio Mode)...");
+  const replSet = await MongoMemoryReplSet.create({ replSet: { count: 1 } });
+  const uri = replSet.getUri();
+  process.env.DATABASE_URL = uri;
+  console.log("Banco de dados em memória rodando na URI:", uri);
+
+  console.log("Sincronizando Prisma...");
+  const { execSync } = require('child_process');
+  execSync('npx prisma db push', { stdio: 'inherit' });
+
+  try {
+    console.log("Injetando seed...");
+    execSync('npx ts-node prisma/seed.ts', { stdio: 'inherit' });
+  } catch(e) {
+    console.log("Sem seed inicial (ou erro ao rodar seed).");
+  }
+
+  const app = express();
+  const prisma = new PrismaClient();
 const port = process.env.PORT || 3333;
 
 const allowedOrigins = [
@@ -76,20 +95,23 @@ app.get('/api/health', (req, res) => {
 });
 
 // Inicia o servidor
-app.listen(port, () => {
-  console.log(`Servidor rodando na porta ${port}`);
+  app.listen(port, () => {
+    console.log(`Servidor rodando na porta ${port}`);
 
-  // Lógica de Keep-Alive (Ping a cada 10 minutos)
-  const URL_SISTEMA = process.env.RENDER_EXTERNAL_URL;
-  if (URL_SISTEMA) {
-    const https = require('https');
-    console.log(`Auto-ping configurado para: ${URL_SISTEMA}`);
-    setInterval(() => {
-      https.get(`${URL_SISTEMA}/api/health`, (res: any) => {
-        console.log(`Ping de atividade: ${res.statusCode}`);
-      }).on('error', (err: any) => {
-        console.error('Erro no auto-ping:', err.message);
-      });
-    }, 10 * 60 * 1000); // 10 minutos
-  }
-});
+    // Lógica de Keep-Alive (Ping a cada 10 minutos)
+    const URL_SISTEMA = process.env.RENDER_EXTERNAL_URL;
+    if (URL_SISTEMA) {
+      const https = require('https');
+      console.log(`Auto-ping configurado para: ${URL_SISTEMA}`);
+      setInterval(() => {
+        https.get(`${URL_SISTEMA}/api/health`, (res: any) => {
+          console.log(`Ping de atividade: ${res.statusCode}`);
+        }).on('error', (err: any) => {
+          console.error('Erro no auto-ping:', err.message);
+        });
+      }, 10 * 60 * 1000); // 10 minutos
+    }
+  });
+}
+
+bootstrap().catch(console.error);

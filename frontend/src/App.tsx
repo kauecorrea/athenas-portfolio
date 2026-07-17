@@ -1,6 +1,6 @@
 import React from 'react';
 // Build trigger: Resync production build v1.0.2 - Force update
-import { BrowserRouter as Router, Routes, Route, Navigate } from 'react-router-dom';
+import { HashRouter as Router, Routes, Route, Navigate } from 'react-router-dom';
 import axios from 'axios';
 import { Menu, Radio } from 'lucide-react';
 import Sidebar from './components/Sidebar';
@@ -18,7 +18,8 @@ import Vtr from './pages/Vtr';
 import Perfil from './pages/Perfil';
 import Login from './pages/Login';
 // URL Base global (Evita vazamentos e duplicação)
-axios.defaults.baseURL = import.meta.env.VITE_API_URL || 'http://localhost:3333';
+// Em modo demonstrativo (GitHub Pages), não precisamos de baseURL, o mock intercepta tudo.
+axios.defaults.baseURL = '';
 
 // Configurar o interceptor do Axios para injetar o Token e monitorar Sessão
 axios.interceptors.request.use((config) => {
@@ -40,23 +41,25 @@ axios.interceptors.request.use((config) => {
 axios.interceptors.response.use(
   (response) => response,
   (error) => {
-    // Se o backend jogar um 401 (Token Expired ou sem permissão), desloga a pessoa
-    if (error.response && error.response.status === 401) {
-      localStorage.removeItem('token');
-      localStorage.removeItem('usuario');
-      window.location.href = '/login';
-    }
+    // Para portfólio (demonstrativo) ignorar 401
     return Promise.reject(error);
   }
 );
 
 // Componente para Proteger as Rotas Internas
 const ProtectedRoute = ({ children }: { children: React.ReactNode }) => {
-  const token = localStorage.getItem('token');
-  if (!token) {
-    return <Navigate to="/login" replace />;
+  // Para fins demonstrativos (Portfolio), injetar token e usuário fake automaticamente
+  if (!localStorage.getItem('token')) {
+    localStorage.setItem('token', 'fake-token-demonstrativo');
+    localStorage.setItem('usuario', JSON.stringify({
+      nomeCompleto: "Usuário Demonstrativo",
+      nomeGuerra: "Demonstrativo",
+      posto: "Visitante",
+      permissao: "Administrador"
+    }));
   }
-  return children;
+  
+  return <>{children}</>;
 };
 
 // Layout Padrão com Sidebar para as Telas Internas
