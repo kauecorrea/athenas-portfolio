@@ -25,12 +25,12 @@ const cautelas = [
   { id: '1', militar: militares[0], equipamentos: [equipamentos[1]], dataRetirada: new Date().toISOString(), status: 'ATIVA' }
 ];
 
-const transferencias = [];
-const manutencoes = [];
-const extravios = [];
-const vtr = [];
-const usuarios = [];
-const auditoria = [];
+const transferencias: any[] = [];
+const manutencoes: any[] = [];
+const extravios: any[] = [];
+const vtr: any[] = [];
+const usuarios: any[] = [];
+const auditoria: any[] = [];
 
 // --- INTERCEPTADORES GET ---
 
